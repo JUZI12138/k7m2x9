@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Float</title>
+<style>
+/* ============================================================
+   所有可调参数都集中在这里（改完 Ctrl+S 保存 → 浏览器 Ctrl+F5）
+   ============================================================ */
+:root {
+  /* ---------- 1. 页面与搜索框 ---------- */
+  --app-width: 1240px;          /* 页面总容器最大宽度，必须 > 搜索框宽度 + 40px */
+  --search-width: 900px;       /* 搜索框宽度 */
+  --search-height: 60px;        /* 搜索框高度 */
+  --search-font: 16px;          /* 搜索框输入文字大小 */
+  --search-radius: 999px;       /* 搜索框圆角：999px 是全圆胶囊，改 16px 是圆角矩形 */
+  --search-bg-left: rgba(255, 255, 255, 0.28);   /* 搜索框左侧底色透明度 */
+  --search-bg-right: rgba(255, 255, 255, 0.12);  /* 搜索框右侧底色透明度 */
+  --search-border: rgba(255, 255, 255, 0.45);    /* 搜索框边框 */
+
+  /* ---------- 2. 标题与时间 ---------- */
+  --title-size: 56px;           /* Float 标题字号 */
+  --title-spacing: 6px;         /* Float 字间距 */
+  --title-margin-bottom: 12px;  /* 标题与时间之间的间隔 */
+  --title-color: #ffffff;       /* 标题颜色 */
+  --clock-size: 16px;           /* 时间字号 */
+  --clock-margin-bottom: 28px;  /* 时间与搜索框之间的间隔 */
+  --clock-color: #ffffff;       /* 时间颜色 */
+
+  /* ---------- 3. 一级分类标签栏 ---------- */
+  --tabs-width: 1100px;          /* 分类标签栏最大宽度，可改成 100% 或 1180px */
+  --tab-bg: rgba(255, 255, 255, 0.14);   /* 标签底色：末尾数字越小越透明 */
+  --tab-hover: rgba(255, 255, 255, 0.30);/* 标签悬停底色 */
+  --tab-gap: 16px;              /* 标签之间的间距 */
+  --tab-height: 45px;           /* 标签高度 */
+  --tab-font-size: 14px;        /* 标签字号 */
+  --tab-font-weight: 700;       /* 标签字重：700 加粗，800 更粗 */
+  --tab-radius: 8px;            /* 标签圆角 */
+  --tab-color: #000000;         /* 标签文字颜色：纯黑 */
+
+  /* ---------- 4. 主书签网格与卡片 ---------- */
+  --grid-width: 1000px;          /* 书签网格最大宽度，可改成 100% 跟随页面 */
+  --grid-cols: 7;               /* 每行显示几个卡片 */
+  --grid-gap-y: 20px;           /* 行间距 */
+  --grid-gap-x: 22px;           /* 列间距 */
+  --card-bg: rgba(255, 255, 255, 0.18);   /* 卡片底色：末尾数字越小越透明 */
+  --card-hover: rgba(255, 255, 255, 0.38);/* 卡片悬停底色 */
+  --folder-bg: var(--card-bg);  /* 文件夹卡片底色，默认跟随卡片；想单独调直接写 rgba(...) */
+  --card-border: rgba(255, 255, 255, 0.34);
+  --card-height: 38px;          /* 卡片高度 */
+  --card-font-size: 13.5px;     /* 卡片字号 */
+  --card-font-weight: 700;      /* 卡片字重：700/800 */
+  --card-radius: 8px;           /* 卡片圆角 */
+  --card-color: #000000;        /* 卡片文字颜色：纯黑 */
+
+  /* ---------- 5. 主题色与壁纸 ---------- */
+  --accent: #0ca678;            /* 选中分类/分页横条颜色 */
+  --wallpaper-fit: cover;       /* cover 铺满裁边；contain 完整显示整张原图不裁切 */
+  --page-bg: #14181f;           /* contain 时空白处底色 */
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #0b1220;
+  background-color: var(--page-bg);
+  background-image:
+    radial-gradient(ellipse at 20% 18%, rgba(255,196,120,.85), transparent 52%),
+    radial-gradient(ellipse at 80% 24%, rgba(96,165,250,.85), transparent 56%),
+    linear-gradient(140deg, #6288ab 0%, #486a88 45%, #37546e 100%);
+  background-size: var(--wallpaper-fit);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==================== 右上角收纳工具栏 ==================== */
+.tools {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.tool-toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.45);
+  background: rgba(255,255,255,.2);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  transition: .16s;
+}
+.tool-toggle:hover { background: rgba(255,255,255,.42); color: #111; }
+.tool-panel {
+  display: none;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(25, 29, 36, .62);
+  border: 1px solid rgba(255,255,255,.22);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 26px rgba(0,0,0,.22);
+  flex-direction: column;
+  gap: 6px;
+  min-width: 96px;
+}
+.tool-panel.show { display: flex; }
+.tool-btn {
+  border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: .14s;
+  white-space: nowrap;
+}
+.tool-btn:hover { background: rgba(255,255,255,.35); color: #111; }
+
+/* ==================== 主容器 ==================== */
+.app {
+  position: relative;
+  z-index: 1;
+  width: var(--app-width);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 13vh 16px 40px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.title {
+  margin: 0 0 var(--title-margin-bottom);
+  font-size: var(--title-size);
+  font-weight: 900;
+  letter-spacing: var(--title-spacing);
+  color: var(--title-color);
+  text-shadow: 0 2px 12px rgba(0,0,0,.28);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.05;
+}
+.clock {
+  margin: 0 0 var(--clock-margin-bottom);
+  font-size: var(--clock-size);
+  font-weight: 600;
+  color: var(--clock-color);
+  text-shadow: 0 1px 6px rgba(0,0,0,.32);
+  letter-spacing: .8px;
+}
+
+/* ==================== 搜索框 ==================== */
+.search-wrap {
+  position: relative;
+  width: var(--search-width);
+  max-width: 100%;
+  margin-bottom: 26px;
+}
+.search {
+  width: 100%;
+  height: var(--search-height);
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, var(--search-bg-left), var(--search-bg-right));
+  border: 1px solid var(--search-border);
+  border-radius: var(--search-radius);
+  padding: 0 14px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 22px rgba(0,0,0,.12);
+}
+.engine-btn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: .15s;
+}
+.engine-btn:hover { background: rgba(255,255,255,.22); }
+.engine-btn svg { width: 24px; height: 24px; display: block; }
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0 14px;
+  font-size: var(--search-font);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,.28);
+}
+.search input::placeholder {
+  color: rgba(255,255,255,.82);
+  text-shadow: 0 1px 2px rgba(0,0,0,.22);
+}
+.search-btn {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255,255,255,.9);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.search-btn:hover { background: rgba(255,255,255,.2); }
+
+/* 搜索引擎下拉菜单 */
+.engine-menu {
+  position: absolute;
+  top: calc(var(--search-height) + 8px);
+  left: 0;
+  width: 244px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255, 252, 250, .94);
+  border: 1px solid rgba(255,255,255,.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 30px rgba(0,0,0,.16);
+  display: none;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 6px;
+  z-index: 40;
+}
+.engine-menu.show { display: grid; }
+.engine-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  color: #222;
+  text-align: left;
+  transition: .12s;
+}
+.engine-opt:hover { background: rgba(0,0,0,.06); }
+.engine-opt.active { background: rgba(12,166,120,.12); font-weight: 700; }
+.engine-opt svg { width: 20px; height: 20px; flex: none; }
+
+/* ==================== 分类标签栏 ==================== */
+.tabs {
+  width: var(--tabs-width);
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--tab-gap);
+  margin-bottom: 24px;
+}
+.tab {
+  height: var(--tab-height);
+  padding: 0 17px;
+  border-radius: var(--tab-radius);
+  border: 1px solid rgba(255,255,255,.30);
+  background: var(--tab-bg);
+  color: var(--tab-color);
+  font-size: var(--tab-font-size);
+  font-weight: var(--tab-font-weight);
+  cursor: pointer;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  transition: .14s;
+  user-select: none;
+}
+.tab:hover { background: var(--tab-hover); }
+.tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 800;
+}
+
+/* ==================== 主书签网格 ==================== */
+.grid {
+  width: var(--grid-width);
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+  gap: var(--grid-gap-y) var(--grid-gap-x);
+}
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  color: var(--card-color);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  height: var(--card-height);
+  padding: 0 5px;
+  font-size: var(--card-font-size);
+  font-weight: var(--card-font-weight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background .14s, transform .14s;
+  cursor: pointer;
+}
+.card:hover {
+  background: var(--card-hover);
+  transform: translateY(-1px);
+}
+.card.folder {
+  background: var(--folder-bg);
+  font-weight: 700;
+}
+.card.folder.open {
+  background: rgba(255,255,255,.72);
+  border-color: rgba(255,255,255,.95);
+}
+
+/* ==================== 文件夹浮层 ==================== */
+.popover {
+  position: fixed;
+  z-index: 50;
+  width: 278px;
+  padding: 14px 14px 10px;
+  border-radius: 18px;
+  background: rgba(255, 247, 244, .80);
+  border: 1px solid rgba(255,255,255,.78);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: 0 14px 34px rgba(0,0,0,.16);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+.popover.show { display: flex; }
+.pop-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: rgba(255,255,255,.65);
+  border: 1px solid rgba(255,255,255,.85);
+  color: #000;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: .12s;
+}
+.pop-item:hover { background: #fff; }
+.pop-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  height: 10px;
+}
+.pop-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(0,0,0,.16);
+  cursor: pointer;
+  transition: .16s;
+}
+.pop-dot:hover { background: rgba(0,0,0,.3); }
+.pop-dot.active {
+  width: 15px;
+  background: var(--accent);
+}
+
+/* ==================== 暗色模式（这里会覆盖上面的亮色变量） ==================== */
+body.dark {
+  --tab-bg: rgba(24,28,36,.34);
+  --tab-hover: rgba(24,28,36,.62);
+  --tab-color: #f3f5f8;
+  --card-bg: rgba(24,28,36,.42);
+  --card-hover: rgba(24,28,36,.68);
+  --folder-bg: var(--card-bg);
+  --card-border: rgba(255,255,255,.15);
+  --card-color: #f3f5f8;
+  --search-bg-left: rgba(25,29,36,.62);
+  --search-bg-right: rgba(25,29,36,.36);
+  --search-border: rgba(255,255,255,.18);
+}
+body.dark .engine-menu, body.dark .popover {
+  background: rgba(28, 32, 40, .92);
+  border-color: rgba(255,255,255,.14);
+}
+body.dark .engine-opt, body.dark .pop-item { color: #eef1f6; }
+body.dark .pop-item { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.12); }
+body.dark .pop-dot { background: rgba(255,255,255,.25); }
+
+/* ==================== 小屏自动适配 ==================== */
+@media (max-width: 760px) {
+  :root { --grid-cols: 5; }
+  .app { padding-top: 9vh; }
+}
+@media (max-width: 520px) {
+  :root {
+    --grid-cols: 3;
+    --title-size: 38px;
+    --title-spacing: 3px;
+    --clock-size: 14px;
+    --clock-margin-bottom: 20px;
+  }
+  .popover { width: min(278px, calc(100vw - 20px)); }
+}
+</style>
+</head>
+<body>
+
+<!-- 收纳后的右上角工具栏 -->
+<div class="tools" id="tools">
+  <button class="tool-toggle" onclick="toggleTools(event)" title="展开/收起工具栏">⚙</button>
+  <div class="tool-panel" id="toolPanel" onclick="event.stopPropagation()">
+    <button class="tool-btn" onclick="document.getElementById('wallFile').click()">换壁纸</button>
+    <button class="tool-btn" onclick="resetWallpaper()">默认壁纸</button>
+    <button class="tool-btn" onclick="toggleDark()">明/暗</button>
+    <button class="tool-btn" onclick="exportData()">导出</button>
+    <button class="tool-btn" onclick="document.getElementById('importFile').click()">导入</button>
+  </div>
+  <input id="wallFile" type="file" accept="image/*" hidden onchange="uploadWallpaper(this)">
+  <input id="importFile" type="file" accept=".json" hidden onchange="importData(this)">
+</div>
+
+<div class="app">
+  <h1 class="title">Float</h1>
+  <div class="clock" id="clock"></div>
+
+  <div class="search-wrap" id="searchWrap">
+    <div class="search">
+      <button class="engine-btn" id="engineBtn" title="选择搜索引擎" onclick="toggleEngineMenu(event)"></button>
+      <input id="q" placeholder="搜个远方，假装自己在路上" autocomplete="off"
+             onkeydown="if(event.key==='Enter') doSearch()">
+      <button class="search-btn" onclick="doSearch()" title="搜索">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="engine-menu" id="engineMenu" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="popover" id="popover" onclick="event.stopPropagation()">
+  <div class="pop-grid" id="popGrid"></div>
+  <div class="pop-dots" id="popDots"></div>
+</div>
+
+<script>
+/* ==================== 书签数据（原样保留） ==================== */
+const DEFAULT = [
+  { name:"生活", items:[
+    { name:"哔哩哔哩", url:"https://www.bilibili.com/" },
+    { name:"抖音", url:"https://www.douyin.com/" },
+    { name:"微博", url:"https://weibo.com/" },
+    { name:"知乎", url:"https://www.zhihu.com/" },
+    { name:"小红书", url:"https://www.xiaohongshu.com/" },
+    { name:"豆瓣", url:"https://www.douban.com/" },
+    { name:"天涯网", url:"https://www.tianya.net/index.html" },
+    { name:"AcFun", url:"https://www.acfun.cn/" },
+    { name:"购物", folder:"购物" },
+    { name:"网盘", folder:"网盘" },
+    { name:"资讯", folder:"资讯" },
+    { name:"今日热榜", url:"https://rebang.today/" },
+    { name:"IT之家", url:"https://www.ithome.com/blog" },
+    { name:"YouTube", url:"https://www.youtube.com/" },
+    { name:"壁纸", folder:"壁纸" },
+    { name:"邮箱", folder:"邮箱" },
+    { name:"懂车帝", url:"https://www.dongchedi.com/" },
+    { name:"携程", url:"https://www.ctrip.com/" },
+    { name:"帮小忙", url:"https://tool.browser.qq.com/" },
+    { name:"思维导图", url:"https://mubu.com/app/folders/home/" },
+    { name:"草料二维码", url:"https://cli.im/" },
+  ], subs:{
+    "购物":[
+      { name:"淘宝", url:"https://www.taobao.com/" },
+      { name:"京东", url:"https://www.jd.com/" },
+      { name:"天猫", url:"https://www.tmall.com/" },
+      { name:"唯品会", url:"https://www.vip.com/" },
+      { name:"1688", url:"https://www.1688.com/" },
+      { name:"当当网", url:"https://www.dangdang.com/" },
+      { name:"苏宁易购", url:"https://www.suning.com/" },
+      { name:"券淘淘", url:"https://tao.yku.cc/?m241" },
+      { name:"一淘", url:"https://www.etao.com/" },
+      { name:"什么值得买", url:"https://www.smzdm.com/" },
+      { name:"闲鱼", url:"https://2.taobao.com/" },
+    ],
+    "网盘":[
+      { name:"百度网盘", url:"https://pan.baidu.com/" },
+      { name:"阿里云盘", url:"https://www.aliyundrive.com/" },
+      { name:"123云盘", url:"https://www.123pan.com/" },
+      { name:"夸克网盘", url:"https://pan.quark.cn/" },
+      { name:"坚果云", url:"https://www.jianguoyun.com/" },
+      { name:"天翼云盘", url:"https://cloud.189.cn/" },
+      { name:"移动云盘", url:"https://yun.139.com/w/#/" },
+      { name:"蓝奏云", url:"https://accounts.woozooo.com/accounts.php?action=login&ref=up.woozooo.com" },
+      { name:"小米云盘", url:"https://i.mi.com/drive/h5#/all" },
+      { name:"迅雷云盘", url:"https://pan.xunlei.com/" },
+      { name:"115网盘", url:"https://115.com/" },
+    ],
+    "资讯":[
+      { name:"腾讯新闻", url:"https://news.qq.com/" },
+      { name:"新浪新闻", url:"https://news.sina.com.cn/" },
+      { name:"今日头条", url:"https://www.toutiao.com/" },
+      { name:"搜狐新闻", url:"https://news.sohu.com/" },
+      { name:"凤凰新闻", url:"https://news.ifeng.com/" },
+      { name:"网易新闻", url:"https://news.163.com/" },
+      { name:"人民网", url:"https://www.people.com.cn/" },
+      { name:"36氪", url:"https://36kr.com/" },
+      { name:"ZAKER", url:"https://www.myzaker.com/" },
+      { name:"少数派", url:"https://sspai.com/" },
+      { name:"沙雕新闻", url:"https://shadiao.plus/" },
+      { name:"虎嗅", url:"https://www.huxiu.com/" },
+    ],
+    "壁纸":[
+      { name:"搜图神器", url:"https://www.soutushenqi.com/" },
+      { name:"极简壁纸", url:"https://qingbizhi.com/" },
+      { name:"拾光壁纸", url:"https://gallery.timeline.ink/" },
+      { name:"壁纸汇", url:"https://www.bizhihui.com/" },
+      { name:"彼岸图", url:"https://pic.netbian.com/" },
+      { name:"必应壁纸", url:"https://www.todaybing.com/" },
+      { name:"3G壁纸", url:"https://www.3gbizhi.com/" },
+      { name:"壁纸湖", url:"https://bizihu.com/" },
+      { name:"99壁纸", url:"https://www.bizhi99.com/" },
+      { name:"壁纸社", url:"https://www.toopic.cn/" },
+    ],
+    "邮箱":[
+      { name:"QQ邮箱", url:"https://mail.qq.com/" },
+      { name:"网易邮箱", url:"https://mail.163.com/" },
+      { name:"Gmail", url:"https://mail.google.com/" },
+      { name:"Outlook", url:"https://outlook.live.com/" },
+    ]
+  }},
+  { name:"影视", items:[
+    { name:"影猫导航", url:"https://www.ymaoo.cn/" },
+    { name:"硬核指南", url:"https://yinghezhinan.com/" },
+    { name:"影搜", url:"https://xusou.cn/" },
+    { name:"未知搜索", url:"https://projext.run/" },
+    { name:"剧OK", url:"https://juok3.top/" },
+    { name:"麦田影院", url:"https://www.mtyy1.cc/" },
+    { name:"NO视频", url:"https://www.novipnoad.uk/" },
+    { name:"可乐影视", url:"https://www.klyingshi2.com/" },
+    { name:"555影视", url:"https://wu5mv.com/index/home.html" },
+    { name:"追影猫", url:"https://zhuiyingmiao2.com/" },
+    { name:"火车太堵", url:"https://www.hctd3.com/" },
+    { name:"大米星球", url:"https://dmxq25.com/index/home.html" },
+    { name:"哒哒影漫", url:"https://317tjp.oddym.com/" },
+    { name:"茶杯虎", url:"https://www.725998.com/" },
+    { name:"高清族", url:"https://www.hdzu.cc/" },
+    { name:"可可影视", url:"https://www.kkys03.com/" },
+    { name:"大马猴影视", url:"https://dmhyy.com/" },
+    { name:"短剧大全", url:"https://www.szxdmw.com/" },
+    { name:"电影天堂", url:"https://www.dygod.vip/" },
+    { name:"直播", folder:"直播" },
+    { name:"动漫", folder:"动漫" },
+  ], subs:{
+    "直播":[
+      { name:"虎牙", url:"https://www.huya.com/" },
+      { name:"体育直播", url:"https://m.jrs16.com/" },
+      { name:"CCTV", url:"https://tv.cctv.com/live/cctv1" },
+      { name:"斗鱼", url:"https://www.douyu.com/" },
+      { name:"抖音直播", url:"https://live.douyin.com/" },
+      { name:"直播吧", url:"https://www.zhibo8.cc/" },
+      { name:"B站直播", url:"https://live.bilibili.com/" },
+      { name:"快手直播", url:"https://live.kuaishou.com/" },
+      { name:"电视直播", url:"http://tv.haoqu99.com/" },
+    ],
+    "动漫":[
+      { name:"路漫漫", url:"https://www.lmm85.com/" },
+      { name:"次元城", url:"https://www.cycity.pro/" },
+      { name:"稀饭动漫", url:"https://dick.xfani.com/" },
+      { name:"花子动漫", url:"https://www.huazidm.com/" },
+      { name:"嘶哩嘶哩", url:"https://www.silisilifun.com/" },
+      { name:"二矿动漫", url:"https://www.2rk.cc/" },
+    ]
+  }},
+  { name:"音频", items:[
+    { name:"网易云音乐", url:"https://music.163.com/" },
+    { name:"QQ音乐", url:"https://y.qq.com/" },
+    { name:"喜马拉雅", url:"https://www.ximalaya.com/" },
+    { name:"猫耳FM", url:"https://www.missevan.com/" },
+    { name:"潮汐白噪音", url:"https://tide.fm/zh_CN/sounds" },
+    { name:"1Music下载", url:"https://1music.cc/zh-CN" },
+    { name:"下歌吧", url:"https://xiageba.liumingye.cn/" },
+    { name:"GD音乐盒", url:"https://music.gdstudio.org/" },
+    { name:"米兔音乐", url:"https://www.qqmp3.vip/" },
+    { name:"音乐库", url:"http://www.yinyueku.cn/" },
+    { name:"布谷音乐", url:"https://www.buguyy.top/" },
+    { name:"放屁音乐", url:"https://www.fangpi.net/" },
+    { name:"泡椒音乐", url:"https://pjmp3.vip/" },
+    { name:"音乐魔石", url:"https://yym4.top/" },
+    { name:"凤梨音乐", url:"https://www.flmp3.pro/" },
+    { name:"小蜜蜂无损", url:"https://www.xmfwav.com/" },
+    { name:"熊猫无损", url:"https://www.xmwav.net/" },
+    { name:"极光无损", url:"https://www.jgwav.cc/" },
+    { name:"无损音乐下载", url:"https://flac.music.hi.cn/" },
+    { name:"漫音社", url:"https://www.acgjc.com/" },
+    { name:"爱达音乐集", url:"https://zyscj.com/zy/music/musicwebsite.html" },
+  ], subs:{} },
+  { name:"工具", items:[
+    { name:"线报酷", url:"https://new.xianbao.fun/" },
+    { name:"网络测速", url:"https://www.speedtest.cn/" },
+    { name:"数据换算", url:"https://tool.browser.qq.com/category/data" },
+    { name:"百度地图", url:"https://map.baidu.com/" },
+    { name:"在线录屏", url:"https://tool.browser.qq.com/screen_record.html" },
+    { name:"游戏喜加一", url:"https://www.ithome.com/zt/xijiayi" },
+    { name:"批量重命名", url:"https://webrename.cn/" },
+    { name:"风灵月影", url:"https://flingtrainer.com/" },
+    { name:"工具箱", folder:"工具箱" },
+    { name:"解析下载", folder:"解析下载" },
+    { name:"传输", folder:"传输" },
+    { name:"翻译", folder:"翻译" },
+    { name:"转语音", folder:"转语音" },
+    { name:"查询", folder:"查询" },
+    { name:"图片工具", folder:"图片工具" },
+    { name:"格式转换", folder:"格式转换" },
+    { name:"临时邮箱", folder:"临时邮箱" },
+    { name:"OCR识别", folder:"OCR识别" },
+    { name:"PDF文档", folder:"PDF文档" },
+    { name:"文本处理", folder:"文本处理" },
+  ], subs:{
+    "工具箱":[
+      { name:"千盒工具", url:"https://1000tool.com/" },
+      { name:"帮小忙", url:"https://tool.browser.qq.com/" },
+      { name:"在线工具箱", url:"https://tool.lu/tool/" },
+      { name:"UU工具箱", url:"https://uutool.cn/" },
+      { name:"123APPS", url:"https://123apps.com/cn/" },
+      { name:"爱达工具集", url:"https://zyscj.com/zy/tool/tools.html" },
+      { name:"即时工具", url:"https://www.67tool.com/" },
+      { name:"老弟工具", url:"https://tool.pc.wiki/" },
+      { name:"一个木函", url:"https://ol.woobx.cn/" },
+      { name:"菜鸟工具", url:"https://www.jyshare.com/" },
+      { name:"在线工具", url:"https://zxgj.cn/" },
+      { name:"工具哇", url:"https://toolwa.com/" },
+    ],
+    "解析下载":[
+      { name:"DataTool", url:"https://www.datatool.vip/zh" },
+      { name:"抖虫", url:"https://www.dousnap.com/" },
+      { name:"B站音频", url:"https://www.pixcat.cn/lab/biliaudio.php" },
+      { name:"i导航", url:"https://www.idaohang123.com/" },
+      { name:"视频号下载", url:"https://sph.miuistore.com/" },
+      { name:"花生下载", url:"https://peanutdl.com/zh" },
+      { name:"SnapWC", url:"https://snapwc.com/zh" },
+      { name:"DownHD", url:"https://downloadhd.net/" },
+      { name:"全能下载", url:"https://downloader.bhwa233.com/zh" },
+      { name:"蛙蛙解析", url:"https://www.iamwawa.cn/videoparser.html" },
+    ],
+    "传输":[
+      { name:"文叔叔", url:"https://www.wenshushu.cn/" },
+      { name:"在线传输", url:"https://wormhole.app/" },
+      { name:"文件闪传", url:"https://fsend.cn/" },
+      { name:"网页微信", url:"https://wx.qq.com/" },
+      { name:"snapdrop", url:"https://snapdrop.net/" },
+      { name:"钛盘", url:"https://www.ttttt.link/" },
+      { name:"云鸽", url:"https://yunge.in/" },
+      { name:"文件快递柜", url:"https://share.lanol.cn/#/send" },
+    ],
+    "翻译":[
+      { name:"百度翻译", url:"https://fanyi.baidu.com/" },
+      { name:"DeepL翻译", url:"https://www.deepl.com/translator" },
+      { name:"谷歌翻译", url:"https://translate.google.com/" },
+      { name:"有道翻译", url:"https://fanyi.youdao.com/" },
+      { name:"腾讯翻译", url:"https://fanyi.qq.com/" },
+    ],
+    "转语音":[
+      { name:"马克配音", url:"https://ttsmaker.cn/" },
+      { name:"文本转语音", url:"https://tool.browser.qq.com/tts.html" },
+      { name:"语音合成", url:"https://online-video-cutter.com/cn/text-to-speech" },
+    ],
+    "查询":[
+      { name:"爱企查", url:"https://aiqicha.baidu.com/" },
+      { name:"IP地址", url:"https://www.ip138.com/" },
+      { name:"便民查询", url:"https://www.iamwawa.cn/shouji.html" },
+      { name:"用药助手", url:"https://drugs.dxy.cn/pc" },
+      { name:"零零汽", url:"https://007vin.com/" },
+      { name:"查快递", url:"https://www.kuaidi.com/" },
+      { name:"电话区号", url:"https://tool.browser.qq.com/phonenumber.html" },
+      { name:"高校查询", url:"https://tool.browser.qq.com/school.html" },
+      { name:"各国首都", url:"https://tool.browser.qq.com/capital.html" },
+      { name:"邮编查询", url:"https://tool.browser.qq.com/zipcode.html" },
+      { name:"一证通查", url:"https://getsimnum.caict.ac.cn/#/" },
+      { name:"实时金价", url:"https://gold-price-pro.pf.jd.com/" },
+    ],
+    "图片工具":[
+      { name:"证件照换色", url:"https://www.bgconverter.com/" },
+      { name:"帮小忙图片", url:"https://tool.browser.qq.com/category/img" },
+      { name:"UU图片", url:"https://uutool.cn/type/image" },
+      { name:"免费抠图", url:"https://1000tool.com/image/matting/basic" },
+      { name:"图片加水印", url:"https://1000tool.com/image/edit/watermark" },
+      { name:"在线画板", url:"https://kleki.com/" },
+      { name:"百度识图", url:"https://image.baidu.com/?fr=shitu" },
+      { name:"装逼生成", url:"http://zb.yuanrenbang.com/" },
+      { name:"路过图床", url:"https://imgchr.com/" },
+      { name:"图片压缩", url:"https://tool.browser.qq.com/tupianyasuo.html" },
+      { name:"压图大师", url:"https://jpgmin.cn/" },
+      { name:"抠抠图", url:"https://www.koukoutu.com/" },
+      { name:"图改改", url:"https://tugaigai.com/" },
+      { name:"无损放大", url:"https://bigjpg.com/" },
+      { name:"BgSub", url:"https://zh.bgsub.com/webapp/" },
+      { name:"相机水印", url:"https://exifframe.org/zh" },
+    ],
+    "格式转换":[
+      { name:"123转换", url:"https://123apps.com/cn/" },
+      { name:"Convertio", url:"https://convertio.co/zh/" },
+      { name:"Zamzar", url:"https://www.zamzar.com/" },
+      { name:"All转换", url:"https://www.alltoall.net/" },
+      { name:"Vert", url:"https://vert.sh/" },
+      { name:"CDKM", url:"https://cdkm.com/cn/" },
+      { name:"电子书转换", url:"http://cn.epubee.com/" },
+      { name:"音频转换", url:"https://audio-convert.com/cn" },
+      { name:"云音乐格式", url:"https://openyyy.com/" },
+      { name:"颜色转换", url:"https://tool.browser.qq.com/colortrans.html" },
+    ],
+    "临时邮箱":[
+      { name:"chacuo", url:"http://24mail.chacuo.net/" },
+      { name:"Guerrilla", url:"https://www.guerrillamail.com/zh/" },
+      { name:"Maildrop", url:"https://maildrop.cc/" },
+      { name:"mohmal", url:"https://www.mohmal.com/" },
+      { name:"InboxKitten", url:"https://inboxkitten.com/" },
+    ],
+    "OCR识别":[
+      { name:"白描OCR", url:"https://web.baimiaoapp.com/" },
+      { name:"易飞OCR", url:"https://catocr.com/#/" },
+      { name:"PearOCR", url:"https://pearocr.com/#/" },
+      { name:"哇哇OCR", url:"https://toolwa.com/ocr" },
+      { name:"孟坤OCR", url:"https://tool.mkblog.cn/ocr/" },
+      { name:"PandaOCR", url:"https://github.com/miaomiaosoft/PandaOCR/releases" },
+      { name:"天若OCR", url:"https://ocr.tianruo.xyz/" },
+    ],
+    "PDF文档":[
+      { name:"iLovePDF", url:"https://www.ilovepdf.com/zh-cn" },
+      { name:"PDF派", url:"https://www.pdfpai.com/" },
+      { name:"CleverPDF", url:"https://www.cleverpdf.com/" },
+      { name:"PDF24", url:"https://tools.pdf24.org/zh/" },
+      { name:"PDF猫", url:"https://www.pdfmao.com/" },
+      { name:"超级PDF", url:"https://xpdf.cn/" },
+    ],
+    "文本处理":[
+      { name:"文案提取", url:"https://videosays.cn/" },
+      { name:"文本处理", url:"https://tool.ueg.cc/?ref=ueg.cc" },
+    ]
+  }},
+  { name:"智能", items:[
+    { name:"国产AI", folder:"国产AI" },
+    { name:"国外AI", folder:"国外AI" },
+    { name:"AI导航", folder:"AI导航" },
+    { name:"AI办公", folder:"AI办公" },
+    { name:"教程", folder:"教程" },
+    { name:"豆包", url:"https://www.doubao.com/" },
+    { name:"即梦AI", url:"https://jimeng.jianying.com/ai-tool/home" },
+    { name:"Cursor", url:"https://cursor.com/" },
+    { name:"东方导航", url:"https://dongfang.flowus.cn/share/3fd6305e-5531-43de-956e-01e82b65e976" },
+    { name:"视频总结", url:"https://bibigpt.co/" },
+    { name:"AI价格对比", url:"https://www.getcheapai.com/zh-cn" },
+    { name:"提示词生成", url:"https://promptark.net/zh#generator" },
+    { name:"AI便宜合租", url:"https://nf.video/votvr" },
+    { name:"码上飞", url:"https://www.codeflying.net/" },
+    { name:"秒哒", url:"https://www.miaoda.cn/" },
+    { name:"树图", url:"https://shutu.cn/" },
+    { name:"API", folder:"API" },
+    { name:"彩云小梦", url:"https://www.xiaomengai.com/dashboard/novels" },
+    { name:"哩布哩布", url:"https://www.liblib.art/" },
+    { name:"绘蛙", url:"https://www.ihuiwa.com/workspace/partial-redraw" },
+    { name:"灵绘AI", url:"https://linghuiai.net/" },
+  ], subs:{
+    "国产AI":[
+      { name:"DeepSeek", url:"https://www.deepseek.com/" },
+      { name:"通义千问", url:"https://tongyi.aliyun.com/qianwen/" },
+      { name:"元宝", url:"https://yuanbao.tencent.com/chat/naQivTmsDa" },
+      { name:"MiniMax", url:"https://agent.minimaxi.com/" },
+      { name:"Mimo", url:"https://aistudio.xiaomimimo.com/#/c" },
+      { name:"讯飞星火", url:"https://xinghuo.xfyun.cn/" },
+      { name:"Kimi", url:"https://kimi.moonshot.cn/" },
+      { name:"智谱清言", url:"https://chatglm.cn/" },
+      { name:"文心一言", url:"https://yiyan.baidu.com/" },
+      { name:"问小白", url:"https://www.wenxiaobai.com/" },
+      { name:"秘塔AI", url:"https://metaso.cn/" },
+      { name:"天工AI", url:"https://www.tiangong.cn/" },
+      { name:"LongCat", url:"https://longcat.chat/" },
+    ],
+    "国外AI":[
+      { name:"Gemini", url:"https://gemini.google.com/" },
+      { name:"ChatGPT", url:"https://chat.openai.com/" },
+      { name:"Copilot", url:"https://github.com/features/copilot" },
+      { name:"Claude", url:"https://claude.ai/" },
+      { name:"Grok", url:"https://grok.x.ai/" },
+      { name:"OpenClaw", url:"https://openclaw.ai/" },
+    ],
+    "AI导航":[
+      { name:"AI仓库", url:"https://ai-cangku.com/?time=jig" },
+      { name:"AI工具集", url:"https://ai-bot.cn/" },
+      { name:"图钉AI", url:"https://www.tudingai.com/" },
+      { name:"深度导航", url:"http://www.deepdhai.com/" },
+      { name:"千盒AI", url:"https://1000tool.com/nav/ai/" },
+      { name:"Toolify", url:"https://www.toolify.ai/zh/" },
+      { name:"东方导航", url:"https://dongfang.flowus.cn/share/3fd6305e-5531-43de-956e-01e82b65e976" },
+    ],
+    "AI办公":[
+      { name:"WorkBuddy", url:"https://www.codebuddy.cn/events/invite?inviteCode=xkso88note7dv4f0" },
+      { name:"办公小浣熊", url:"https://office.xiaohuanxiong.com/home" },
+      { name:"QoderWork", url:"https://qoder.com.cn/qoderwork" },
+      { name:"写作猫", url:"https://xiezuocat.com/" },
+      { name:"TraeWork", url:"https://work.trae.cn/" },
+      { name:"AiPPT", url:"https://www.aippt.cn/" },
+      { name:"AI简历", url:"https://upcv.tech/" },
+      { name:"扣子", url:"https://www.coze.cn/overview" },
+      { name:"Codex教程", url:"https://flowus.cn/dongfang/share/d6d3f8df-fb11-446f-8344-76c1aba4d033" },
+      { name:"豆包", url:"https://www.doubao.com/" },
+      { name:"即梦AI", url:"https://jimeng.jianying.com/ai-tool/home" },
+      { name:"Cursor", url:"https://cursor.com/" },
+    ],
+    "教程":[
+      { name:"Codex教程", url:"https://flowus.cn/dongfang/share/d6d3f8df-fb11-446f-8344-76c1aba4d033" },
+      { name:"东方导航", url:"https://dongfang.flowus.cn/share/3fd6305e-5531-43de-956e-01e82b65e976" },
+    ],
+    "API":[
+      { name:"商汤", url:"https://www.sensenova.cn/token-plan" },
+      { name:"智谱GLM", url:"https://www.bigmodel.cn/invite?icode=evMUBLijAcaSKjg7blpToenfet45IvM%2BqDogImfeLyI%3D" },
+      { name:"DeepSeek平台", url:"https://platform.deepseek.com/usage" },
+      { name:"小米mimo", url:"https://platform.xiaomimimo.com/?ref=K92FPP" },
+      { name:"OpenCode", url:"https://opencode.ai/docs/zh-cn/zen/" },
+      { name:"阶跃星辰", url:"https://platform.stepfun.com/?invite_code=FRGFEWEO" },
+      { name:"硅基流动", url:"https://cloud.siliconflow.cn/i/aArEFR7M" },
+      { name:"LongCat平台", url:"https://longcat.chat/platform/product" },
+      { name:"火山方舟", url:"https://volcengine.com/L/vBi22xAevGA" },
+      { name:"腾讯混元", url:"https://console.cloud.tencent.com/tokenhub/models" },
+      { name:"Kimi平台", url:"https://platform.kimi.com/" },
+      { name:"MiniMax平台", url:"https://www.minimaxi.com/" },
+    ]
+  }},
+  { name:"专业", items:[
+    { name:"GitHub", url:"https://github.com/" },
+    { name:"CSDN", url:"https://www.csdn.net/" },
+    { name:"掘金", url:"https://juejin.cn/" },
+    { name:"51CTO", url:"https://www.51cto.com/" },
+    { name:"Vercel", url:"https://vercel.com/" },
+    { name:"LeetCode", url:"https://leetcode.cn/" },
+    { name:"阿里云", url:"https://www.aliyun.com/" },
+    { name:"腾讯云", url:"https://www.qcloud.com/" },
+    { name:"Cloudflare", url:"https://www.cloudflare.com/" },
+    { name:"Supabase", url:"https://supabase.com/" },
+    { name:"Netlify", url:"https://www.netlify.com/" },
+    { name:"腾讯定位", url:"https://lbs.qq.com/" },
+    { name:"高德位置", url:"https://lbs.amap.com/" },
+    { name:"源仓库", url:"https://www.yckceo.com/" },
+    { name:"开源精选", url:"https://www.ossnav.com/" },
+    { name:"资源收藏夹", url:"https://zyscj.com/" },
+    { name:"设计素材", folder:"设计素材" },
+    { name:"图标Logo", folder:"图标Logo" },
+    { name:"硬件排行", folder:"硬件排行" },
+    { name:"学习资源", folder:"学习资源" },
+  ], subs:{
+    "设计素材":[
+      { name:"极光设计", url:"https://www.jigdh.com/sheji/" },
+      { name:"创客贴", url:"https://www.chuangkit.com/" },
+      { name:"可画", url:"https://www.canva.com/" },
+      { name:"稿定设计", url:"https://www.gaoding.com/" },
+      { name:"在线PS", url:"https://ps.gaoding.com/#/?fr=moulem.com" },
+      { name:"微信公众平台", url:"https://mp.weixin.qq.com/" },
+      { name:"秀米编辑器", url:"https://xiumi.us/" },
+      { name:"搜图导航", url:"https://www.91sotu.com/" },
+      { name:"配色表", url:"https://zhongguose.com/" },
+      { name:"站酷", url:"https://www.zcool.com.cn/" },
+      { name:"花瓣", url:"https://huaban.com/" },
+      { name:"Pinterest", url:"https://www.pinterest.com/" },
+      { name:"千图网", url:"https://www.58pic.com/" },
+      { name:"千库网", url:"https://588ku.com/" },
+      { name:"包图网", url:"https://ibaotu.com/" },
+      { name:"摄图网", url:"https://699pic.com/" },
+      { name:"我图网", url:"https://www.ooopic.com/" },
+      { name:"昵图网", url:"https://www.nipic.com/" },
+      { name:"Pexels", url:"https://www.pexels.com/zh-cn/" },
+      { name:"Pixabay", url:"https://pixabay.com/" },
+      { name:"站长素材", url:"https://sc.chinaz.com/psd/" },
+      { name:"90设计", url:"https://90sheji.com/" },
+      { name:"黄蜂网", url:"https://woofeng.cn/" },
+      { name:"大美工", url:"https://dameigong.cn/inspiration/banner/" },
+      { name:"觅元素", url:"https://www.51yuansu.com/" },
+      { name:"无版权素材", url:"https://www.logosc.cn/so/" },
+    ],
+    "图标Logo":[
+      { name:"Iconify", url:"https://icon-sets.iconify.design/" },
+      { name:"Yesicon", url:"https://yesicon.app/" },
+      { name:"Iconfont", url:"https://www.iconfont.cn/" },
+      { name:"Magnific", url:"https://www.magnific.com/icons" },
+      { name:"Simpleicons", url:"https://simpleicons.org/" },
+      { name:"Worldvector", url:"https://worldvectorlogo.com/" },
+      { name:"Svglogos", url:"https://svglogos.dev/" },
+      { name:"Logodix", url:"https://logodix.com/" },
+      { name:"车标", url:"http://www.chebiao.net/" },
+      { name:"苹果logo", url:"https://www.figma.com/community/file/1117235995751919225/apple-logo-artwork" },
+      { name:"Iconpark", url:"https://iconpark.oceanengine.com/official" },
+    ],
+    "硬件排行":[
+      { name:"显卡性能天梯", url:"https://m.ithome.com/html/projects/graphics/index.html?hidemenu=1&isrmmp=1" },
+      { name:"桌面CPU天梯", url:"https://m.ithome.com/html/projects/cpus/index.html?hidemenu=1&isrmmp=1" },
+      { name:"手机CPU排行", url:"https://m.ithome.com/html/projects/phonescpu/index.html?hidemenu=1&isrmmp=1" },
+      { name:"新能源续航榜", url:"https://m.ithome.com/html/projects/newpowercar/index.html?hidemenu=1&isrmmp=1&t=240731" },
+      { name:"DxOMark榜", url:"https://m.ithome.com/html/projects/dxo/index.html?hidemenu=1&isrmmp=1" },
+      { name:"手机跑分排行", url:"https://m.ithome.com/html/projects/phones/index.html?hidemenu=1&isrmmp=1&t=240731" },
+    ],
+    "学习资源":[
+      { name:"公考课程", url:"https://www.kdocs.cn/l/cdnavTWptFd2" },
+      { name:"TVBox接口", url:"https://www.yuque.com/120031xufengnian/yjw/epwv62sfbktzioh7#3158" },
+      { name:"夸克资源", url:"https://www.kdocs.cn/l/cjfx5kfvW8t5" },
+      { name:"IOS限免", url:"https://mergeek.com/free/apps" },
+    ]
+  }},
+  { name:"资源", items:[
+    { name:"盘了个盘", url:"https://www.panlegepan.com/" },
+    { name:"爱盘搜", url:"https://aipanso.com/" },
+    { name:"夸夸盘搜", url:"https://www.kuakuaso.com/" },
+    { name:"皮卡搜索", url:"https://www.pikasoo.top/" },
+    { name:"咔帕搜索", url:"https://www.cuppaso.com/" },
+    { name:"橘子盘搜", url:"https://www.nmme.xyz/" },
+    { name:"海搜", url:"https://haisou.cc/" },
+    { name:"学霸盘", url:"https://www.xuebapan.com/" },
+    { name:"UP云搜", url:"https://www.upyunso.com/" },
+    { name:"猫狸盘搜", url:"https://www.alipansou.com/" },
+    { name:"SOSO云盘", url:"https://www.sosoyunpan.com/" },
+    { name:"秒搜", url:"https://miaosou.fun/" },
+    { name:"盘大师", url:"https://www.pandashi8.com/" },
+    { name:"网盘文档", folder:"网盘文档" },
+    { name:"系统镜像", folder:"系统镜像" },
+    { name:"电子书", folder:"电子书" },
+    { name:"软件下载", folder:"软件下载" },
+    { name:"软件库", folder:"软件库" },
+    { name:"游戏", folder:"游戏" },
+  ], subs:{
+    "网盘文档":[
+      { name:"夸克云影", url:"https://www.kdocs.cn/l/cdrZX2RJwrYV" },
+      { name:"移动滴滴", url:"https://www.kdocs.cn/l/cgaTcowJA60p" },
+      { name:"天翼4K", url:"https://www.kdocs.cn/l/cpGYUOD1GjIO" },
+      { name:"夸父资源社", url:"https://kuafzys.cn/" },
+      { name:"网盘分享社", url:"https://www.wpfxs.top/" },
+    ],
+    "系统镜像":[
+      { name:"MSDN", url:"https://next.itellyou.cn/Identity/Account/Login?ReturnUrl=%2FOriginal%2FIndex" },
+      { name:"不忘初心w11", url:"https://www.123pan.com/s/A6cA-DV9Jh" },
+      { name:"小修", url:"https://www.123pan.com/s/A6cA-5RHJh" },
+      { name:"不忘初心w10", url:"https://www.123pan.com/s/A6cA-4QBJh" },
+      { name:"微PE", url:"https://www.wepe.com.cn/" },
+      { name:"系统激活", url:"https://pan.lanzoui.com/b0f1t9l0b" },
+    ],
+    "电子书":[
+      { name:"Zlibrary", url:"https://zh.z-library.sk/" },
+      { name:"安娜档案", url:"https://annas-archive.gl/" },
+      { name:"古腾堡", url:"https://www.gutenberg.org/" },
+      { name:"苦瓜书盘", url:"https://kgbook.com/" },
+      { name:"书葵网", url:"https://www.shukui.net/" },
+      { name:"Owlook", url:"https://www.owlook.com.cn/" },
+      { name:"书荒部落", url:"https://noveless.com/" },
+      { name:"熊猫搜书", url:"https://xmsoushu.com/" },
+      { name:"幻梦轻小说", url:"https://www.huanmengacg.com/" },
+      { name:"哔哩轻小说", url:"https://www.linovelib.com/" },
+      { name:"鬼话连篇", url:"https://www.guihualianpian.cn/index.php" },
+      { name:"八零电子书", url:"https://www.txt80.cc/" },
+      { name:"我不是盐神", url:"https://onehu.xyz/" },
+      { name:"怀旧书库", url:"https://www.huaijiushuku.top/" },
+      { name:"小力盘", url:"https://www.xiaolipan.com/" },
+      { name:"读书派", url:"https://www.dushupai.com/" },
+      { name:"金屋", url:"https://alltool.top/" },
+      { name:"电子书之家", url:"https://honeypdf.com/" },
+      { name:"小初高", url:"https://github.com/TapXWorld/ChinaTextbook" },
+      { name:"微信读书", url:"https://weread.qq.com/" },
+    ],
+    "软件下载":[
+      { name:"423Down", url:"https://www.423down.com/" },
+      { name:"Crx搜搜", url:"https://www.crxsoso.com/" },
+      { name:"boot提取", url:"https://magiskcn.com/payload-dumper-go-init-boot.html" },
+      { name:"小米系统包", url:"https://xiaomirom.com/" },
+      { name:"一加工具箱", url:"https://optool.daxiaamu.com/optool" },
+      { name:"O系全量包", url:"https://floatnav.top/shturl.cc/IdbUsVPQeKIG" },
+      { name:"晨钟酱", url:"https://jamcz.com/" },
+      { name:"R+B玩机", url:"https://root.oom-wg.dev/" },
+      { name:"槿南盘", url:"https://pan.jinnan.top/" },
+      { name:"Rom资源", url:"https://opusrom.top/" },
+      { name:"紫罗兰", url:"https://violettool.top/" },
+      { name:"资源避难所", url:"https://flysheep.ysepan.com/" },
+      { name:"魔法工具", url:"https://floatnav.top/landing.html" },
+      { name:"果核剥壳", url:"https://www.ghxi.com/" },
+      { name:"异星软件", url:"https://www.yxssp.com/" },
+      { name:"吾爱", url:"https://www.52pojie.cn/?fromuid=782516" },
+      { name:"枫音应用", url:"https://www.fy6b.com/" },
+      { name:"鸭先知", url:"https://www.yxzhi.com/" },
+      { name:"异次元", url:"https://www.iplaysoft.com/" },
+      { name:"App热", url:"https://apphot.cc/" },
+      { name:"大眼仔旭", url:"https://www.dayanzai.me/" },
+      { name:"马可波罗", url:"https://www.macbl.com/" },
+      { name:"MacApp", url:"https://macapp.org.cn/" },
+      { name:"安卓盒", url:"https://apk.mag.pw/pages/main_home" },
+    ],
+    "软件库":[
+      { name:"Adobe软件", url:"https://d.icdown.club/doc/%E5%85%B6%E5%AE%83%E5%90%84%E7%A7%8D%E8%BD%AF%E4%BB%B6/Windows%E8%BD%AF%E4%BB%B6/%E4%B8%93%E9%A2%98/Adobe/" },
+      { name:"设计软件", url:"https://design.zhuye.xyz/" },
+      { name:"软仓", url:"https://ruancang.net/" },
+      { name:"全家桶", url:"https://pan.quark.cn/s/806680e473d6#/list/share" },
+      { name:"小宝箱", url:"https://xiaobaoxiang.com/" },
+      { name:"软件库", url:"https://mp.weixin.qq.com/s/WIaG_Kx-qZqA74uux_CZxA" },
+      { name:"浮光资源", url:"https://oreojiang.lanzout.com/b013k4d1i" },
+      { name:"外网破解", url:"https://liteapks.com/apps" },
+      { name:"FuckApp", url:"https://wwa.lanzout.com/s/fuckapp" },
+      { name:"软件宝库", url:"https://www.lanzoux.com/b60586" },
+      { name:"音软eaoe", url:"https://wwa.lanzoui.com/b04bw7l2d" },
+      { name:"一梦软件", url:"https://ruanjianpojie.lanzouq.com/s/ymrjk" },
+      { name:"Chudali", url:"https://www.lanzoux.com/u/chudali" },
+      { name:"正常软件", url:"https://www.lanzoux.com/b0c8d2te" },
+      { name:"Filecr", url:"https://filecr.com/home/" },
+      { name:"Modyolo", url:"https://modyolo.com/" },
+    ],
+    "游戏":[
+      { name:"Steam", url:"https://store.steampowered.com/" },
+      { name:"4399", url:"https://www.4399.com/" },
+      { name:"小霸王", url:"https://www.yikm.net/" },
+      { name:"机地", url:"https://www.jidiyouxi.com/" },
+      { name:"老机库", url:"https://laojiku.com/#console" },
+      { name:"de吴线", url:"https://dewuxian.com/" },
+      { name:"小叽资源", url:"https://steamzg.com/" },
+      { name:"GameShare", url:"https://www.gameshare.org/" },
+      { name:"梨子乐", url:"https://lzlgo.com/" },
+      { name:"兔叽游戏", url:"https://tujigame.com/" },
+      { name:"奥德彪计划", url:"https://2468c.com/" },
+      { name:"蛙趣", url:"https://wq666.cn/" },
+      { name:"XdGame", url:"https://xdgame.io/" },
+      { name:"野野游戏", url:"https://www.yeye.click/" },
+      { name:"仓鼠游戏", url:"https://cangshuyx.com/" },
+      { name:"红白机", url:"https://nes.heheda.cn/" },
+      { name:"街机游戏", url:"https://www.msn.cn/zh-cn/play/arcade" },
+    ]
+  }},
+  { name:"我的", items:[
+    { name:"爱达杂货铺", url:"https://adzhp.cc/" },
+    { name:"极光导航", url:"https://www.jigdh.com/?v=mnm" },
+    { name:"别摸鱼", url:"https://biemoyu.com/" },
+    { name:"酷啦鱼", url:"https://www.kulayu.com/" },
+    { name:"小棉袄", url:"https://43.128.22.7/tags/mei-ri-tui-jian" },
+    { name:"Tbox导航", url:"https://www.tboxn.com/#google_vignette" },
+    { name:"迷鹿导航", url:"https://www.plnav.com/" },
+    { name:"BimiSeek", url:"https://bimiseek.com/zh?category=productivity" },
+    { name:"焦点导航", url:"https://www.51jddh.com/#cat-design" },
+    { name:"图钉导航", url:"https://www.tudingai.com/" },
+    { name:"龙轩导航", url:"http://ilxdh.com/" },
+    { name:"TG频道", folder:"TG频道" },
+  ], subs:{
+    "TG频道":[
+      { name:"中文导航", url:"https://t.me/hao123mm" },
+      { name:"极搜", url:"https://t.me/jisou" },
+      { name:"公益内核", url:"https://t.me/aadaili" },
+      { name:"LSPosed", url:"https://t.me/LSPosed" },
+      { name:"开源阅读", url:"https://t.me/Legado_Beta" },
+      { name:"电子书", url:"https://t.me/sharebooks4you" },
+      { name:"破解软件", url:"https://t.me/PJAPK" },
+      { name:"软件PC", url:"https://t.me/QQ877752030" },
+      { name:"好软分享", url:"https://t.me/haoruanfenxiang" },
+      { name:"漫天星", url:"https://t.me/MTXFXS" },
+      { name:"iOS优质应用", url:"https://t.me/iospremiumapps" },
+      { name:"彭于晏资源", url:"https://t.me/py996" },
+      { name:"高木同学", url:"https://t.me/gaomutongxue" },
+    ]
+  }}
+];
+
+/* ==================== 搜索引擎 ==================== */
+const ENGINES = [
+  { id:"bing", name:"必应", url:"https://www.bing.com/search?q=",
+    icon:`<svg viewBox="0 0 24 24"><path fill="#008373" d="M5 3l12 4.5v7.2L9.5 18l6.5 2 4-2V9L5 3zm4.5 16.2v-6.4l5.5 1.8-5.5 4.6z"/></svg>` },
+  { id:"baidu", name:"百度", url:"https://www.baidu.com/s?wd=",
+    icon:`<svg viewBox="0 0 24 24"><circle cx="6.5" cy="10" r="2.3" fill="#2932e1"/><circle cx="10.5" cy="7" r="2.4" fill="#2932e1"/><circle cx="15" cy="7.2" r="2.4" fill="#2932e1"/><circle cx="18.5" cy="10.2" r="2.2" fill="#2932e1"/><path fill="#2932e1" d="M12 11c-3 0-5.5 2.2-5.5 4.8 0 1.6 1.2 2.7 2.8 2.7 1.1 0 1.9-.4 2.7-.4s1.6.4 2.7.4c1.6 0 2.8-1.1 2.8-2.7C17.5 13.2 15 11 12 11z"/></svg>` },
+  { id:"google", name:"谷歌", url:"https://www.google.com/search?q=",
+    icon:`<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 .9-3.4.9-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6C4.7 19.8 8.1 22 12 22z"/><path fill="#FBBC05" d="M6.4 13.9c-.2-.6-.3-1.3-.3-1.9s.1-1.3.3-1.9V7.5H3.1C2.4 8.9 2 10.4 2 12s.4 3.1 1.1 4.5l3.3-2.6z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9C17 3 14.7 2 12 2 8.1 2 4.7 4.2 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z"/></svg>` },
+  { id:"sogou", name:"搜狗", url:"https://www.sogou.com/web?query=",
+    icon:`<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#ff6600"/><text x="12" y="17" font-size="14" font-weight="bold" text-anchor="middle" fill="#fff" font-family="Arial">S</text></svg>` },
+  { id:"metaso", name:"秘塔", url:"https://metaso.cn/?q=",
+    icon:`<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#3b5bfd"/><path d="M7 16V8l5 4 5-4v8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
+  { id:"yandex", name:"Yandex", url:"https://yandex.com/search/?text=",
+    icon:`<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#fc3f1d"/><text x="12" y="17" font-size="14" font-weight="bold" text-anchor="middle" fill="#fff" font-family="Arial">Я</text></svg>` }
+];
+
+/* ==================== 状态 ==================== */
+const DATA_KEY = "nav_data_v7";
+const DARK_KEY = "nav_dark";
+const ENGINE_KEY = "nav_engine_id";
+
+let engineIdx = Math.max(0, ENGINES.findIndex(e => e.id === localStorage.getItem(ENGINE_KEY)));
+let currentCat = 0;
+
+let activeFolderName = null;
+let activeFolderItems = [];
+let activeFolderPage = 0;
+const FOLDER_PAGE_SIZE = 6;
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(DATA_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch(e) {}
+  return DEFAULT;
+}
+
+/* ==================== 渲染 ==================== */
+function renderTabs(data) {
+  document.getElementById("tabs").innerHTML = data.map((c, i) =>
+    `<button class="tab ${i === currentCat ? "active" : ""}" onclick="selectCat(${i})">${c.name}</button>`
+  ).join("");
+}
+
+function renderGrid(data) {
+  const cat = data[currentCat] || data[0];
+  const gridEl = document.getElementById("grid");
+  if (!cat) { gridEl.innerHTML = ""; return; }
+
+  gridEl.innerHTML = (cat.items || []).map(item => {
+    if (item.folder) {
+      return `<button class="card folder" data-folder="${item.folder}">${item.folder}</button>`;
+    }
+    return `<a class="card" href="${item.url}" target="_blank" rel="noopener" title="${item.name}">${item.name}</a>`;
+  }).join("");
+
+  gridEl.querySelectorAll(".card.folder").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      openFolderPopover(btn, btn.dataset.folder);
+    });
+  });
+}
+
+function selectCat(i) {
+  currentCat = i;
+  closeFolderPopover();
+  const data = loadData();
+  renderTabs(data);
+  renderGrid(data);
+}
+
+function renderAll() {
+  const data = loadData();
+  if (currentCat >= data.length) currentCat = 0;
+  renderTabs(data);
+  renderGrid(data);
+}
+
+/* ==================== 文件夹浮层 ==================== */
+function openFolderPopover(triggerBtn, folderName) {
+  closeEngineMenu();
+  const data = loadData();
+  const cat = data[currentCat];
+  if (!cat || !cat.subs || !cat.subs[folderName]) return;
+  const items = cat.subs[folderName];
+  if (!items.length) return;
+
+  const pop = document.getElementById("popover");
+  if (activeFolderName === folderName && pop.classList.contains("show")) {
+    closeFolderPopover();
+    return;
+  }
+
+  document.querySelectorAll(".card.folder.open").forEach(el => el.classList.remove("open"));
+  triggerBtn.classList.add("open");
+
+  activeFolderName = folderName;
+  activeFolderItems = items;
+  activeFolderPage = 0;
+
+  pop.classList.add("show");
+  renderFolderPage();
+  positionPopover(triggerBtn);
+}
+
+function renderFolderPage() {
+  const start = activeFolderPage * FOLDER_PAGE_SIZE;
+  const pageItems = activeFolderItems.slice(start, start + FOLDER_PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(activeFolderItems.length / FOLDER_PAGE_SIZE));
+
+  document.getElementById("popGrid").innerHTML = pageItems.map(item =>
+    `<a class="pop-item" href="${item.url}" target="_blank" rel="noopener" title="${item.name}">${item.name}</a>`
+  ).join("");
+
+  const dotsEl = document.getElementById("popDots");
+  dotsEl.innerHTML = Array.from({ length: totalPages }, (_, idx) =>
+    `<span class="pop-dot ${idx === activeFolderPage ? "active" : ""}" data-page="${idx}"></span>`
+  ).join("");
+
+  dotsEl.querySelectorAll(".pop-dot").forEach(dot => {
+    dot.addEventListener("click", e => {
+      e.stopPropagation();
+      goFolderPage(Number(dot.dataset.page));
+    });
+  });
+}
+
+function goFolderPage(idx) {
+  if (idx < 0) return;
+  activeFolderPage = idx;
+  renderFolderPage();
+}
+
+function positionPopover(triggerBtn) {
+  const pop = document.getElementById("popover");
+  const rect = triggerBtn.getBoundingClientRect();
+  const popRect = pop.getBoundingClientRect();
+
+  let left = rect.left + rect.width / 2 - popRect.width / 2;
+  let top = rect.bottom + 10;
+
+  const margin = 12;
+  if (left < margin) left = margin;
+  if (left + popRect.width > window.innerWidth - margin) {
+    left = window.innerWidth - popRect.width - margin;
+  }
+  if (top + popRect.height > window.innerHeight - margin) {
+    top = Math.max(margin, rect.top - popRect.height - 10);
+  }
+
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+}
+
+function closeFolderPopover() {
+  activeFolderName = null;
+  document.getElementById("popover").classList.remove("show");
+  document.querySelectorAll(".card.folder.open").forEach(el => el.classList.remove("open"));
+}
+
+/* ==================== 右上角工具栏 ==================== */
+function toggleTools(e) {
+  e.stopPropagation();
+  document.getElementById("toolPanel").classList.toggle("show");
+}
+function closeTools() {
+  document.getElementById("toolPanel").classList.remove("show");
+}
+
+/* ==================== 搜索引擎 ==================== */
+function renderEngineButton() {
+  document.getElementById("engineBtn").innerHTML = ENGINES[engineIdx].icon;
+}
+
+function renderEngineMenu() {
+  document.getElementById("engineMenu").innerHTML = ENGINES.map((eng, idx) =>
+    `<button class="engine-opt ${idx === engineIdx ? "active" : ""}" onclick="event.stopPropagation(); selectEngine(${idx})">
+      ${eng.icon}<span>${eng.name}</span>
+    </button>`
+  ).join("");
+}
+
+function toggleEngineMenu(e) {
+  e.stopPropagation();
+  const menu = document.getElementById("engineMenu");
+  const willShow = !menu.classList.contains("show");
+  closeFolderPopover();
+  if (willShow) renderEngineMenu();
+  menu.classList.toggle("show", willShow);
+}
+
+function closeEngineMenu() {
+  document.getElementById("engineMenu").classList.remove("show");
+}
+
+function selectEngine(idx) {
+  engineIdx = idx;
+  localStorage.setItem(ENGINE_KEY, ENGINES[idx].id);
+  renderEngineButton();
+  closeEngineMenu();
+}
+
+function doSearch() {
+  const v = document.getElementById("q").value.trim();
+  if (!v) return;
+  let url;
+  if (/^https?:\/\//i.test(v)) url = v;
+  else if (/^[\w-]+(\.[\w-]+)+([\/?#].*)?$/.test(v)) url = "https://" + v;
+  else url = ENGINES[engineIdx].url + encodeURIComponent(v);
+  window.open(url, "_blank", "noopener");
+}
+
+/* ==================== 时钟 ==================== */
+function updateClock() {
+  const now = new Date();
+  const week = ["周日","周一","周二","周三","周四","周五","周六"][now.getDay()];
+  const p = n => String(n).padStart(2, "0");
+  document.getElementById("clock").textContent =
+    `${now.getMonth()+1}月${now.getDate()}日 ${week} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ==================== 原图清晰度壁纸（IndexedDB 原文件存储） ==================== */
+const DB_NAME = "floatNavDB";
+const STORE_NAME = "wallpaper";
+let wallBlobUrl = null;
+
+function openWallDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveWallBlob(blob) {
+  const db = await openWallDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(blob, "bg");
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function loadWallBlob() {
+  const db = await openWallDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const req = tx.objectStore(STORE_NAME).get("bg");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function deleteWallBlob() {
+  const db = await openWallDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).delete("bg");
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function applyWallpaper(url) {
+  document.body.style.backgroundImage = `url("${url}")`;
+}
+
+async function uploadWallpaper(input) {
+  const file = input.files[0];
+  if (!file) return;
+  try {
+    await saveWallBlob(file); // 原始文件原样保存，不经过 canvas，不压缩不缩放
+    if (wallBlobUrl) URL.revokeObjectURL(wallBlobUrl);
+    wallBlobUrl = URL.createObjectURL(file);
+    applyWallpaper(wallBlobUrl);
+  } catch (err) {
+    const reader = new FileReader();
+    reader.onload = e => applyWallpaper(e.target.result);
+    reader.readAsDataURL(file);
+  }
+  input.value = "";
+}
+
+async function resetWallpaper() {
+  try { await deleteWallBlob(); } catch(e) {}
+  localStorage.removeItem("nav_wallpaper");
+  if (wallBlobUrl) {
+    URL.revokeObjectURL(wallBlobUrl);
+    wallBlobUrl = null;
+  }
+  document.body.style.backgroundImage = "";
+}
+
+/* ==================== 明暗 / 导入导出 ==================== */
+function toggleDark() {
+  document.body.classList.toggle("dark");
+  localStorage.setItem(DARK_KEY, document.body.classList.contains("dark") ? "1" : "0");
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(loadData(), null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "nav-backup.json";
+  a.click();
+}
+function importData(input) {
+  const f = input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!Array.isArray(parsed)) throw new Error("格式不对");
+      localStorage.setItem(DATA_KEY, JSON.stringify(parsed));
+      currentCat = 0;
+      closeFolderPopover();
+      renderAll();
+    } catch(e) { alert("导入失败：" + e.message); }
+  };
+  r.readAsText(f);
+  input.value = "";
+}
+
+/* 点击空白关闭 */
+document.addEventListener("click", e => {
+  if (!e.target.closest("#tools")) closeTools();
+  if (!e.target.closest("#engineMenu") && !e.target.closest("#engineBtn")) closeEngineMenu();
+  if (!e.target.closest("#popover") && !e.target.closest(".card.folder")) closeFolderPopover();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeTools();
+    closeEngineMenu();
+    closeFolderPopover();
+  }
+});
+window.addEventListener("resize", () => {
+  closeTools();
+  closeEngineMenu();
+  closeFolderPopover();
+});
+
+/* 初始化 */
+(function init() {
+  localStorage.removeItem("nav_wallpaper"); // 清理旧版压缩壁纸缓存
+  renderEngineButton();
+  if (localStorage.getItem(DARK_KEY) === "1") document.body.classList.add("dark");
+
+  loadWallBlob().then(blob => {
+    if (blob) {
+      if (wallBlobUrl) URL.revokeObjectURL(wallBlobUrl);
+      wallBlobUrl = URL.createObjectURL(blob);
+      applyWallpaper(wallBlobUrl);
+    }
+  }).catch(()=>{});
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
