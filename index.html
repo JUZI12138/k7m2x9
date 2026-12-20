@@ -766,6 +766,57 @@ body.dark .m-btn:hover { background: rgba(255,255,255,.2); }
   .popover { width: min(286px, calc(100vw - 20px)); }
   .layout-panel { right: 10px; left: 10px; width: auto; }
 }
+/* ===== 标题自定义补充样式 ===== */
+.title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--title-color, #ffffff);
+  max-width: 100%;
+}
+.title.title-image {
+  letter-spacing: 0;
+}
+.title.title-image img {
+  height: var(--title-size);
+  width: auto;
+  max-width: min(85vw, 680px);
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 12px rgba(0,0,0,.28));
+}
+.lp-divider {
+  height: 1px;
+  background: rgba(255,255,255,.14);
+  margin: 4px 0;
+}
+.lp-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(255,255,255,.92);
+  margin-top: 2px;
+}
+.lp-select, .lp-text-input, .lp-text-area {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  font-size: 12.5px;
+  padding: 6px 8px;
+  outline: none;
+}
+.lp-select option {
+  color: #111;
+  background: #fff;
+}
+.lp-text-area {
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.lp-text-input:focus, .lp-text-area:focus, .lp-select:focus {
+  border-color: var(--accent);
+}
 </style>
 </head>
 <body>
@@ -1603,7 +1654,8 @@ function buildLayoutPanel() {
       <input type="color" id="lp-accent" value="${layoutCfg.accent}"
         oninput="onLayoutInput('accent', this.value)">
     </div>`;
-  body.innerHTML = html;
+html += buildTitleConfigHTML();
+body.innerHTML = html;
 }
 function onLayoutInput(key, value) {
   if (key === "accent") {
@@ -1776,8 +1828,7 @@ function renderGrid(data) {
 }
 
 function onMainCardClick(e, idx) {
-  if (!editMode) return;
-  const data = loadData();
+    const data = loadData();
   const cat = data[currentCat];
   if (!cat || !cat.items || !cat.items[idx]) return;
   const item = cat.items[idx];
@@ -2407,7 +2458,172 @@ window.addEventListener("resize", () => {
   closeEngineMenu();
   closeFolderPopover();
 });
+/* ==================== 主标题自定义 ==================== */
+const TITLE_KEY = "nav_title_cfg_v1";
+let titleBlobUrl = null;
 
+let titleCfg = Object.assign({
+  mode: "text",       // text | image | html
+  text: "Float",
+  color: "#ffffff",
+  imageUrl: "",
+  html: ""
+}, (() => {
+  try { return JSON.parse(localStorage.getItem(TITLE_KEY)) || {}; } catch(e) { return {}; }
+})());
+
+function saveTitleCfg() {
+  localStorage.setItem(TITLE_KEY, JSON.stringify(titleCfg));
+}
+
+function buildTitleConfigHTML() {
+  const mode = titleCfg.mode || "text";
+  let fields = "";
+
+  if (mode === "text") {
+    fields += `
+      <div class="lp-row">
+        <div class="lp-row-top"><span>标题文字</span></div>
+        <input class="lp-text-input" type="text" value="${esc(titleCfg.text || '')}"
+          oninput="onTitleField('text', this.value)">
+      </div>
+      <div class="lp-row">
+        <div class="lp-row-top">
+          <span>文字颜色</span>
+          <span id="lp-title-color-val">${esc(titleCfg.color || '#ffffff')}</span>
+        </div>
+        <input type="color" value="${esc(titleCfg.color || '#ffffff')}"
+          oninput="onTitleField('color', this.value)">
+      </div>`;
+  } else if (mode === "image") {
+    fields += `
+      <div class="lp-row">
+        <div class="lp-row-top"><span>图片 / 动图链接</span></div>
+        <input class="lp-text-input" type="text"
+          placeholder="粘贴图片或 GIF 链接，或点下方本地上传"
+          value="${titleCfg.imageUrl && titleCfg.imageUrl !== '__LOCAL__' ? esc(titleCfg.imageUrl) : ''}"
+          onchange="onTitleField('imageUrl', this.value.trim())">
+      </div>
+      <div class="lp-row">
+        <button class="tool-btn" onclick="document.getElementById('titleImgFile').click()">本地选择图片 / GIF</button>
+        <input id="titleImgFile" type="file" accept="image/*" hidden onchange="uploadTitleImage(this)">
+        <div style="font-size:11.5px;color:rgba(255,255,255,.65);margin-top:2px;">
+          ${titleCfg.imageUrl === '__LOCAL__' ? '当前已使用本地上传的图片/GIF' : '支持静态图、GIF动图，高度由上方“标题字号”控制'}
+        </div>
+      </div>`;
+  } else {
+    fields += `
+      <div class="lp-row">
+        <div class="lp-row-top"><span>自定义 HTML / SVG / 动图代码</span></div>
+        <textarea class="lp-text-area" rows="3"
+          placeholder="例如：<span style='color:#ff0'>Hello</span> 或 <img src='...'>"
+          oninput="onTitleField('html', this.value)">${esc(titleCfg.html || '')}</textarea>
+      </div>`;
+  }
+
+  return `
+    <div class="lp-divider"></div>
+    <div class="lp-section-title">主标题自定义（上方“标题字号”同时控制图片高度）</div>
+    <div class="lp-row">
+      <div class="lp-row-top"><span>标题类型</span></div>
+      <select class="lp-select" onchange="onTitleModeChange(this.value)">
+        <option value="text" ${mode === 'text' ? 'selected' : ''}>文字</option>
+        <option value="image" ${mode === 'image' ? 'selected' : ''}>图片 / 动图</option>
+        <option value="html" ${mode === 'html' ? 'selected' : ''}>自定义 HTML / SVG</option>
+      </select>
+    </div>
+    ${fields}`;
+}
+
+function onTitleField(key, value) {
+  titleCfg[key] = value;
+  saveTitleCfg();
+  renderTitle();
+  if (key === "color") {
+    const el = document.getElementById("lp-title-color-val");
+    if (el) el.textContent = value;
+  }
+}
+
+function onTitleModeChange(mode) {
+  titleCfg.mode = mode;
+  if (mode === "text" && !titleCfg.text) titleCfg.text = "Float";
+  saveTitleCfg();
+  renderTitle();
+  buildLayoutPanel();
+}
+
+function loadTitleLocalImage() {
+  openWallDB().then(db => {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).get("titleImg");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }).then(blob => {
+    if (!blob) return;
+    if (titleBlobUrl) URL.revokeObjectURL(titleBlobUrl);
+    titleBlobUrl = URL.createObjectURL(blob);
+    if (titleCfg.mode === "image" && titleCfg.imageUrl === "__LOCAL__") {
+      const el = document.querySelector(".title");
+      if (el) el.innerHTML = `<img src="${titleBlobUrl}" alt="title">`;
+    }
+  }).catch(()=>{});
+}
+
+async function uploadTitleImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  try {
+    const db = await openWallDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).put(file, "titleImg");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    titleCfg.mode = "image";
+    titleCfg.imageUrl = "__LOCAL__";
+  } catch (err) {
+    const reader = new FileReader();
+    await new Promise(resolve => {
+      reader.onload = e => {
+        titleCfg.mode = "image";
+        titleCfg.imageUrl = e.target.result;
+        resolve();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  saveTitleCfg();
+  renderTitle();
+  buildLayoutPanel();
+  input.value = "";
+}
+
+function renderTitle() {
+  const el = document.querySelector(".title");
+  if (!el) return;
+  el.style.setProperty("--title-color", titleCfg.color || "#ffffff");
+  el.classList.toggle("title-image", titleCfg.mode === "image");
+
+  if (titleCfg.mode === "image") {
+    if (titleCfg.imageUrl === "__LOCAL__") {
+      loadTitleLocalImage();
+    } else if (titleCfg.imageUrl) {
+      el.innerHTML = `<img src="${esc(titleCfg.imageUrl)}" alt="title">`;
+    } else {
+      el.textContent = titleCfg.text || "Float";
+    }
+  } else if (titleCfg.mode === "html") {
+    el.innerHTML = titleCfg.html || titleCfg.text || "Float";
+  } else {
+    el.textContent = titleCfg.text || "Float";
+  }
+}
+
+renderTitle();
 /* 初始化 */
 (function init() {
   layoutCfg = loadLayoutCfg();
