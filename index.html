@@ -16,6 +16,7 @@
   --tab-alpha: 0.14;
   --tab-gap: 12px;
   --tab-font-weight: 700;
+  --tab-radius: 8px;
 
   --card-alpha: 0.18;
   --grid-cols: 7;
@@ -25,6 +26,7 @@
   --card-height: 38px;
   --card-font-size: 13.5px;
   --card-font-weight: 700;
+  --card-radius: 8px;
 
   --app-padding-top: 11vh;
   --title-size: 56px;
@@ -344,7 +346,7 @@ body {
   gap: 6px;
   height: 34px;
   padding: 0 17px;
-  border-radius: 8px;
+  border-radius: var(--tab-radius);
   border: 1px solid rgba(255,255,255,.30);
   background: rgba(var(--surface-rgb), var(--tab-bg-alpha-used));
   color: #05080f;
@@ -392,7 +394,7 @@ body.edit-mode .tab { padding-right: 8px; }
 .tab-add {
   height: 34px;
   padding: 0 13px;
-  border-radius: 8px;
+  border-radius: var(--tab-radius);
   border: 1px dashed rgba(255,255,255,.75);
   background: rgba(255,255,255,.08);
   color: #fff;
@@ -424,7 +426,7 @@ body.edit-mode .tab { padding-right: 8px; }
   color: #05080f;
   background: rgba(var(--surface-rgb), var(--card-bg-alpha-used));
   border: 1px solid var(--card-border);
-  border-radius: 8px;
+  border-radius: var(--card-radius);
   height: var(--card-height);
   padding: 0 6px;
   font-size: var(--card-font-size);
@@ -556,7 +558,7 @@ body.edit-mode .card.folder .card-name { padding-right: 2px; }
   justify-content: center;
   height: 34px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--card-radius);
   background: rgba(255,255,255,.68);
   border: 1px solid rgba(255,255,255,.88);
   color: #05080f;
@@ -766,6 +768,71 @@ body.dark .m-btn:hover { background: rgba(255,255,255,.2); }
   .popover { width: min(286px, calc(100vw - 20px)); }
   .layout-panel { right: 10px; left: 10px; width: auto; }
 }
+/* ===== 标题自定义补充样式 ===== */
+.title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--title-color, #ffffff);
+  max-width: 100%;
+}
+.title.title-image {
+  letter-spacing: 0;
+}
+.title.title-image img {
+  height: var(--title-size);
+  width: auto;
+  max-width: min(85vw, 680px);
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 12px rgba(0,0,0,.28));
+}
+.title.title-gradient {
+  display: inline-block;
+  background: linear-gradient(
+    var(--title-g-angle, 90deg),
+    var(--title-g1, #ffffff),
+    var(--title-g2, #0ca678)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 12px rgba(0,0,0,.28));
+}
+.lp-divider {
+  height: 1px;
+  background: rgba(255,255,255,.14);
+  margin: 4px 0;
+}
+.lp-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(255,255,255,.92);
+  margin-top: 2px;
+}
+.lp-select, .lp-text-input, .lp-text-area {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  font-size: 12.5px;
+  padding: 6px 8px;
+  outline: none;
+}
+.lp-select option {
+  color: #111;
+  background: #fff;
+}
+.lp-text-area {
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.lp-text-input:focus, .lp-text-area:focus, .lp-select:focus {
+  border-color: var(--accent);
+}
 </style>
 </head>
 <body>
@@ -915,8 +982,10 @@ const LAYOUT_DEFAULTS = {
   cardHeight: 38,
   cardFontSize: 13.5,
   cardAlpha: 18,
+  cardRadius: 8,
   tabGap: 12,
   tabAlpha: 14,
+  tabRadius: 8,
   searchWidth: 780,
   searchHeight: 60,
   appPaddingTop: 11,
@@ -932,8 +1001,10 @@ const LAYOUT_CONTROLS = [
   { key:"cardHeight", label:"卡片高度", min:28, max:60, step:1, unit:" px" },
   { key:"cardFontSize", label:"卡片字号", min:11, max:18, step:0.5, unit:" px" },
   { key:"cardAlpha", label:"卡片透明度", min:5, max:70, step:1, unit:" %" },
+  { key:"cardRadius", label:"卡片圆角(拉满=药丸)", min:0, max:60, step:1, unit:" px" },
   { key:"tabGap", label:"标签间距", min:4, max:24, step:1, unit:" px" },
   { key:"tabAlpha", label:"标签透明度", min:5, max:70, step:1, unit:" %" },
+  { key:"tabRadius", label:"标签圆角(拉满=药丸)", min:0, max:60, step:1, unit:" px" },
   { key:"searchWidth", label:"搜索框宽度", min:400, max:1000, step:10, unit:" px" },
   { key:"searchHeight", label:"搜索框高度", min:44, max:80, step:2, unit:" px" },
   { key:"appPaddingTop", label:"整体上边距", min:4, max:20, step:0.5, unit:" vh" },
@@ -961,8 +1032,10 @@ function applyLayoutCfg(cfg) {
   r.setProperty("--card-height", cfg.cardHeight + "px");
   r.setProperty("--card-font-size", cfg.cardFontSize + "px");
   r.setProperty("--card-alpha", (cfg.cardAlpha / 100).toFixed(2));
+  r.setProperty("--card-radius", cfg.cardRadius + "px");
   r.setProperty("--tab-gap", cfg.tabGap + "px");
   r.setProperty("--tab-alpha", (cfg.tabAlpha / 100).toFixed(2));
+  r.setProperty("--tab-radius", cfg.tabRadius + "px");
   r.setProperty("--search-width", cfg.searchWidth + "px");
   r.setProperty("--search-height", cfg.searchHeight + "px");
   r.setProperty("--app-padding-top", cfg.appPaddingTop + "vh");
@@ -995,6 +1068,7 @@ function buildLayoutPanel() {
       <input type="color" id="lp-accent" value="${layoutCfg.accent}"
         oninput="onLayoutInput('accent', this.value)">
     </div>`;
+  html += buildTitleConfigHTML();
   body.innerHTML = html;
 }
 function onLayoutInput(key, value) {
@@ -1168,7 +1242,6 @@ function renderGrid(data) {
 }
 
 function onMainCardClick(e, idx) {
-  if (!editMode) return;
   const data = loadData();
   const cat = data[currentCat];
   if (!cat || !cat.items || !cat.items[idx]) return;
@@ -1799,6 +1872,255 @@ window.addEventListener("resize", () => {
   closeEngineMenu();
   closeFolderPopover();
 });
+
+/* ==================== 主标题自定义 ==================== */
+const TITLE_KEY = "nav_title_cfg_v1";
+let titleBlobUrl = null;
+
+let titleCfg = Object.assign({
+  mode: "text",            // text | image | html
+  text: "Float",
+  color: "#ffffff",
+  colorMode: "solid",      // solid | gradient
+  gradientStart: "#ffffff",
+  gradientEnd: "#0ca678",
+  gradientAngle: 90,
+  imageUrl: "",
+  html: ""
+}, (() => {
+  try { return JSON.parse(localStorage.getItem(TITLE_KEY)) || {}; } catch(e) { return {}; }
+})());
+
+function saveTitleCfg() {
+  localStorage.setItem(TITLE_KEY, JSON.stringify(titleCfg));
+}
+
+function buildTitleConfigHTML() {
+  const mode = titleCfg.mode || "text";
+  const colorMode = titleCfg.colorMode || "solid";
+  let fields = "";
+
+  if (mode === "text") {
+    fields += `
+      <div class="lp-row">
+        <div class="lp-row-top"><span>文字颜色模式</span></div>
+        <select class="lp-select" onchange="onTitleField('colorMode', this.value)">
+          <option value="solid" ${colorMode === 'solid' ? 'selected' : ''}>纯色</option>
+          <option value="gradient" ${colorMode === 'gradient' ? 'selected' : ''}>渐变色</option>
+        </select>
+      </div>`;
+
+    if (colorMode === "gradient") {
+      fields += `
+        <div class="lp-row">
+          <div class="lp-row-top">
+            <span>渐变起始色</span>
+            <span id="lp-title-g1-val">${esc(titleCfg.gradientStart || '#ffffff')}</span>
+          </div>
+          <input type="color" value="${esc(titleCfg.gradientStart || '#ffffff')}"
+            oninput="onTitleField('gradientStart', this.value)">
+        </div>
+        <div class="lp-row">
+          <div class="lp-row-top">
+            <span>渐变结束色</span>
+            <span id="lp-title-g2-val">${esc(titleCfg.gradientEnd || '#0ca678')}</span>
+          </div>
+          <input type="color" value="${esc(titleCfg.gradientEnd || '#0ca678')}"
+            oninput="onTitleField('gradientEnd', this.value)">
+        </div>
+        <div class="lp-row">
+          <div class="lp-row-top">
+            <span>渐变角度</span>
+            <span id="lp-title-g-angle-val">${titleCfg.gradientAngle ?? 90}°</span>
+          </div>
+          <input type="range" min="0" max="360" step="1"
+            value="${titleCfg.gradientAngle ?? 90}"
+            oninput="onTitleField('gradientAngle', this.value)">
+        </div>`;
+    } else {
+      fields += `
+        <div class="lp-row">
+          <div class="lp-row-top"><span>标题文字</span></div>
+          <input class="lp-text-input" type="text" value="${esc(titleCfg.text || '')}"
+            oninput="onTitleField('text', this.value)">
+        </div>
+        <div class="lp-row">
+          <div class="lp-row-top">
+            <span>文字颜色</span>
+            <span id="lp-title-color-val">${esc(titleCfg.color || '#ffffff')}</span>
+          </div>
+          <input type="color" value="${esc(titleCfg.color || '#ffffff')}"
+            oninput="onTitleField('color', this.value)">
+        </div>`;
+    }
+
+    // 渐变色时仍保留标题文字输入
+    if (colorMode === "gradient") {
+      fields += `
+        <div class="lp-row">
+          <div class="lp-row-top"><span>标题文字</span></div>
+          <input class="lp-text-input" type="text" value="${esc(titleCfg.text || '')}"
+            oninput="onTitleField('text', this.value)">
+        </div>`;
+    }
+
+  } else if (mode === "image") {
+    fields += `
+      <div class="lp-row">
+        <div class="lp-row-top"><span>图片 / 动图链接</span></div>
+        <input class="lp-text-input" type="text"
+          placeholder="粘贴图片或 GIF 链接，或点下方本地上传"
+          value="${titleCfg.imageUrl && titleCfg.imageUrl !== '__LOCAL__' ? esc(titleCfg.imageUrl) : ''}"
+          onchange="onTitleField('imageUrl', this.value.trim())">
+      </div>
+      <div class="lp-row">
+        <button class="tool-btn" onclick="document.getElementById('titleImgFile').click()">本地选择图片 / GIF</button>
+        <input id="titleImgFile" type="file" accept="image/*" hidden onchange="uploadTitleImage(this)">
+        <div style="font-size:11.5px;color:rgba(255,255,255,.65);margin-top:2px;">
+          ${titleCfg.imageUrl === '__LOCAL__' ? '当前已使用本地上传的图片/GIF' : '支持静态图、GIF动图，高度由上方“标题字号”控制'}
+        </div>
+      </div>`;
+  } else {
+    fields += `
+      <div class="lp-row">
+        <div class="lp-row-top"><span>自定义 HTML / SVG / 动图代码</span></div>
+        <textarea class="lp-text-area" rows="3"
+          placeholder="例如：<span style='color:#ff0'>Hello</span> 或 <img src='...'>"
+          oninput="onTitleField('html', this.value)">${esc(titleCfg.html || '')}</textarea>
+      </div>`;
+  }
+
+  return `
+    <div class="lp-divider"></div>
+    <div class="lp-section-title">主标题自定义（上方“标题字号”同时控制图片高度）</div>
+    <div class="lp-row">
+      <div class="lp-row-top"><span>标题类型</span></div>
+      <select class="lp-select" onchange="onTitleModeChange(this.value)">
+        <option value="text" ${mode === 'text' ? 'selected' : ''}>文字</option>
+        <option value="image" ${mode === 'image' ? 'selected' : ''}>图片 / 动图</option>
+        <option value="html" ${mode === 'html' ? 'selected' : ''}>自定义 HTML / SVG</option>
+      </select>
+    </div>
+    ${fields}`;
+}
+
+function onTitleField(key, value) {
+  if (key === "gradientAngle") value = Number(value);
+  titleCfg[key] = value;
+  saveTitleCfg();
+  renderTitle();
+
+  if (key === "color") {
+    const el = document.getElementById("lp-title-color-val");
+    if (el) el.textContent = value;
+  }
+  if (key === "gradientStart") {
+    const el = document.getElementById("lp-title-g1-val");
+    if (el) el.textContent = value;
+  }
+  if (key === "gradientEnd") {
+    const el = document.getElementById("lp-title-g2-val");
+    if (el) el.textContent = value;
+  }
+  if (key === "gradientAngle") {
+    const el = document.getElementById("lp-title-g-angle-val");
+    if (el) el.textContent = value + "°";
+  }
+  if (key === "colorMode") {
+    buildLayoutPanel();
+  }
+}
+
+function onTitleModeChange(mode) {
+  titleCfg.mode = mode;
+  if (mode === "text" && !titleCfg.text) titleCfg.text = "Float";
+  saveTitleCfg();
+  renderTitle();
+  buildLayoutPanel();
+}
+
+function loadTitleLocalImage() {
+  openWallDB().then(db => {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).get("titleImg");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }).then(blob => {
+    if (!blob) return;
+    if (titleBlobUrl) URL.revokeObjectURL(titleBlobUrl);
+    titleBlobUrl = URL.createObjectURL(blob);
+    if (titleCfg.mode === "image" && titleCfg.imageUrl === "__LOCAL__") {
+      const el = document.querySelector(".title");
+      if (el) el.innerHTML = `<img src="${titleBlobUrl}" alt="title">`;
+    }
+  }).catch(()=>{});
+}
+
+async function uploadTitleImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  try {
+    const db = await openWallDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).put(file, "titleImg");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    titleCfg.mode = "image";
+    titleCfg.imageUrl = "__LOCAL__";
+  } catch (err) {
+    const reader = new FileReader();
+    await new Promise(resolve => {
+      reader.onload = e => {
+        titleCfg.mode = "image";
+        titleCfg.imageUrl = e.target.result;
+        resolve();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  saveTitleCfg();
+  renderTitle();
+  buildLayoutPanel();
+  input.value = "";
+}
+
+function renderTitle() {
+  const el = document.querySelector(".title");
+  if (!el) return;
+
+  const isText = titleCfg.mode === "text";
+  const isGradient = isText && titleCfg.colorMode === "gradient";
+
+  el.style.setProperty("--title-color", titleCfg.color || "#ffffff");
+  el.classList.toggle("title-image", titleCfg.mode === "image");
+  el.classList.toggle("title-gradient", isGradient);
+
+  if (isGradient) {
+    el.style.setProperty("--title-g1", titleCfg.gradientStart || "#ffffff");
+    el.style.setProperty("--title-g2", titleCfg.gradientEnd || "#0ca678");
+    el.style.setProperty("--title-g-angle", (titleCfg.gradientAngle ?? 90) + "deg");
+  }
+
+  if (titleCfg.mode === "image") {
+    if (titleCfg.imageUrl === "__LOCAL__") {
+      loadTitleLocalImage();
+    } else if (titleCfg.imageUrl) {
+      el.innerHTML = `<img src="${esc(titleCfg.imageUrl)}" alt="title">`;
+    } else {
+      el.textContent = titleCfg.text || "Float";
+    }
+  } else if (titleCfg.mode === "html") {
+    el.innerHTML = titleCfg.html || titleCfg.text || "Float";
+  } else {
+    el.textContent = titleCfg.text || "Float";
+  }
+}
+
+renderTitle();
 
 /* 初始化 */
 (function init() {
