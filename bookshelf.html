@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的书架</title>
+<style>
+  :root {
+    --bg1: #6288ab;
+    --bg2: #486a88;
+    --bg3: #37546e;
+    --card: rgba(255, 255, 255, .18);
+    --card-hover: rgba(255, 255, 255, .32);
+    --border: rgba(255, 255, 255, .32);
+    --text: #ffffff;
+    --sub: rgba(255, 255, 255, .75);
+    --accent: #0ca678;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(ellipse at 20% 18%, rgba(255,196,120,.85), transparent 52%),
+      radial-gradient(ellipse at 80% 24%, rgba(96,165,250,.85), transparent 56%),
+      linear-gradient(140deg, var(--bg1) 0%, var(--bg2) 45%, var(--bg3) 100%);
+    background-attachment: fixed;
+  }
+
+  .wrap {
+    width: min(720px, 100%);
+    margin: 0 auto;
+    padding: 28px 16px 48px;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .title {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 12px rgba(0,0,0,.25);
+  }
+
+  .back {
+    color: #fff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.14);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+
+  .tip {
+    font-size: 13px;
+    color: var(--sub);
+    margin: 0 0 18px;
+    line-height: 1.6;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .empty {
+    margin-top: 48px;
+    padding: 28px 18px;
+    text-align: center;
+    border-radius: 18px;
+    background: rgba(255,255,255,.12);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+
+  .empty-title {
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .empty-sub {
+    font-size: 13px;
+    color: var(--sub);
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div class="title">我的书架</div>
+      <a class="back" href="./">返回导航</a>
+    </div>
+
+    <p class="tip">
+      书架数据保存在 Via 用户脚本本地，不会上传到 GitHub。请在 Via 中启用阅读脚本后刷新。
+    </p>
+
+    <div id="app">
+      <div class="empty" id="emptyState">
+        <div class="empty-title">书架还是空的</div>
+        <div class="empty-sub">
+          打开小说章节页，点击右下角悬浮按钮加入书架。<br>
+          如果一直没有内容，请确认 Via 用户脚本已启用。
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
